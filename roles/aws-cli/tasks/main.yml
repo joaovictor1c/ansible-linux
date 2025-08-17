@@ -1,0 +1,36 @@
+---
+- name: Check if AWS CLI already exists
+  command: aws --version
+  register: aws_exists
+  changed_when: false
+  failed_when: false
+
+- name: Download AWS CLI
+  get_url:
+    url: "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip"
+    dest: /tmp/awscliv2.zip
+  when: aws_exists.rc != 0
+
+- name: Extract AWS CLI
+  unarchive:
+    src: /tmp/awscliv2.zip
+    dest: /tmp/
+    remote_src: yes
+  when: aws_exists.rc != 0
+
+- name: Install AWS CLI
+  command: /tmp/aws/install --update
+  when: aws_exists.rc != 0
+
+- name: Verify AWS CLI installation
+  command: aws --version
+  register: aws_version_check
+  changed_when: false
+
+- name: Validate AWS CLI
+  assert:
+    that:
+      - aws_version_check.rc == 0
+      - "'aws-cli' in aws_version_check.stdout"
+    fail_msg: "AWS CLI was not installed correctly"
+    success_msg: "AWS CLI installed and verified"

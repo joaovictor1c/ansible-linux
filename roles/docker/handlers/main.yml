@@ -1,0 +1,12 @@
+---
+- name: restart docker
+  systemd:
+    name: docker
+    state: restarted
+    daemon_reload: yes
+
+- name: restart docker socket
+  systemd:
+    name: docker.socket
+    state: restarted
+    daemon_reload: yes

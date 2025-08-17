@@ -1,0 +1,22 @@
+---
+# Development Environment Variables
+# Override these in host_vars or at playbook level as needed
+
+# Java & Maven
+java_version: "17"
+maven_version: "3.9.11"
+
+# Node.js
+node_version: "24"
+
+# Kubernetes Tools
+kubectl_version: "1.32.0"
+kind_version: "0.23.0"
+openlens_version: "6.5.2-366"
+
+# Development Tools
+intellij_version: "2024.2.3"
+
+# User Configuration
+current_user: "{{ lookup('env', 'USER') }}"
+user_home: "{{ lookup('env', 'HOME') }}"

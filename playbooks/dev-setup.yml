@@ -1,0 +1,28 @@
+---
+- name: Setup complete development environment with validations
+  hosts: localhost
+  become: true
+  gather_facts: yes
+
+  roles:
+    - base-packages
+    - nodejs
+    - java-maven
+    - docker
+    - aws-cli
+    - kubernetes-tools
+    - development-ides
+    - shell-environment
+
+  post_tasks:
+    - name: Generate installation report
+      include_tasks: ../tasks/generate_report.yml
+
+    - name: Display final summary
+      debug:
+        msg:
+          - "✅ Development environment installed successfully!"
+          - "🐚 Zsh configured as default shell!"
+          - "🐳 Docker configured to work without sudo!"
+          - "📝 Check report at: /tmp/dev-setup-report.txt"
+          - "🔄 IMPORTANT: Logout/login to apply ALL changes"

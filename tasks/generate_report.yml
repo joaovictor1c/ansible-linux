@@ -1,0 +1,93 @@
+---
+- name: Clean temporary files
+  file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - /tmp/maven.tar.gz
+    - /tmp/awscliv2.zip
+    - /tmp/aws
+    - /tmp/intellij.tar.gz
+    - /tmp/postman.tar.gz
+    - /tmp/install-omz.sh
+  ignore_errors: yes
+
+- name: Create installation report
+  copy:
+    dest: "/tmp/dev-setup-report.txt"
+    content: |
+      ========================================
+      INSTALLATION REPORT - DEV ENVIRONMENT
+      ========================================
+      Date: {{ ansible_date_time.iso8601 }}
+      Host: {{ ansible_hostname }}
+      User: {{ current_user }}
+      Default shell: /usr/bin/zsh ✓
+      
+      INSTALLED COMPONENTS:
+      -----------------------
+      ✓ Java {{ java_version }}
+      ✓ Maven {{ maven_version }}
+      ✓ Docker CE (configured for non-root use)
+      ✓ AWS CLI v2
+      ✓ kubectl {{ kubectl_version }}
+      ✓ kind {{ kind_version }}
+      ✓ OpenLens {{ openlens_version }}
+      ✓ IntelliJ IDEA Community {{ intellij_version }}
+      ✓ Postman
+      ✓ Visual Studio Code
+      ✓ Zsh + Oh My Zsh with plugins (default shell)
+      
+      APPLIED CONFIGURATIONS:
+      ------------------------
+      • Docker working without sudo ✓
+      • Zsh set as default shell ✓
+      • Environment variables configured ✓
+      • Autocompletion enabled ✓
+      • Useful aliases and functions added ✓
+      
+      NEXT STEPS:
+      ----------------
+      1. Logout and login to apply all changes
+      2. Configure AWS CLI: aws configure
+      3. Test Docker without sudo: docker run hello-world
+      4. Test kind cluster: kind create cluster --name test
+      
+      VERIFICATION COMMANDS:
+      ------------------------
+      java -version
+      mvn -version
+      docker version
+      docker run hello-world  # Should work without sudo
+      aws --version
+      kubectl version
+      kind version
+      code --version
+      echo $SHELL  # Should show /usr/bin/zsh
+      
+      AVAILABLE ZSH ALIASES:
+      ---------------------------
+      k     = kubectl
+      d     = docker
+      dc    = docker-compose
+      dps   = docker ps
+      dpsa  = docker ps -a
+      di    = docker images
+      dex   = docker exec -it
+      dlog  = docker logs -f
+      
+      DOCKER FUNCTIONS AVAILABLE:
+      ---------------------------
+      dsh <container>  # Open shell in container
+      dstop           # Stop all containers
+      drm             # Remove all stopped containers
+      dprune          # Clean unused resources
+      
+      ========================================
+      IMPORTANT: Logout and login again
+      to apply all configurations correctly!
+      ========================================
+
+- name: Display report location
+  debug:
+    msg: "Installation completed! Report saved at /tmp/dev-setup-report.txt"

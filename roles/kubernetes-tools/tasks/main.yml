@@ -1,0 +1,88 @@
+---
+- name: Check if kubectl already exists
+  stat:
+    path: /usr/local/bin/kubectl
+  register: kubectl_exists
+
+- name: Download kubectl
+  get_url:
+    url: "https://dl.k8s.io/release/v{{ kubectl_version }}/bin/linux/amd64/kubectl"
+    dest: /usr/local/bin/kubectl
+    mode: '0755'
+    checksum: sha256:https://dl.k8s.io/release/v{{ kubectl_version }}/bin/linux/amd64/kubectl.sha256
+  when: not kubectl_exists.stat.exists
+
+- name: Verify kubectl installation
+  command: kubectl version --client --output=json
+  register: kubectl_version_check
+  changed_when: false
+
+- name: Validate kubectl
+  assert:
+    that:
+      - kubectl_version_check.rc == 0
+      - kubectl_version in kubectl_version_check.stdout
+    fail_msg: "kubectl {{ kubectl_version }} was not installed correctly"
+    success_msg: "kubectl {{ kubectl_version }} installed and verified"
+
+- name: Check if kind already exists
+  stat:
+    path: /usr/local/bin/kind
+  register: kind_exists
+
+- name: Download kind
+  get_url:
+    url: "https://kind.sigs.k8s.io/dl/v{{ kind_version }}/kind-linux-amd64"
+    dest: /usr/local/bin/kind
+    mode: '0755'
+    checksum: sha256:https://kind.sigs.k8s.io/dl/v{{ kind_version }}/kind-linux-amd64.sha256sum
+  when: not kind_exists.stat.exists
+
+- name: Verify kind installation
+  command: kind version
+  register: kind_version_check
+  changed_when: false
+
+- name: Validate kind
+  assert:
+    that:
+      - kind_version_check.rc == 0
+      - kind_version in kind_version_check.stdout
+    fail_msg: "kind {{ kind_version }} was not installed correctly"
+    success_msg: "kind {{ kind_version }} installed and verified"
+
+- name: Check if OpenLens is already installed
+  command: dpkg -l | grep -i openlens
+  register: openlens_installed
+  changed_when: false
+  failed_when: false
+
+- name: Download OpenLens .deb package
+  get_url:
+    url: "https://github.com/MuhammedKalkan/OpenLens/releases/download/v{{ openlens_version }}/OpenLens-{{ openlens_version }}.amd64.deb"
+    dest: "/tmp/OpenLens-{{ openlens_version }}.amd64.deb"
+  when: openlens_installed.rc != 0
+
+- name: Install OpenLens .deb package
+  apt:
+    deb: "/tmp/OpenLens-{{ openlens_version }}.amd64.deb"
+    state: present
+  when: openlens_installed.rc != 0
+
+- name: Remove .deb file after installation
+  file:
+    path: "/tmp/OpenLens-{{ openlens_version }}.amd64.deb"
+    state: absent
+
+- name: Verify OpenLens installation
+  stat:
+    path: /opt/OpenLens/open-lens
+  register: openlens_executable
+
+- name: Validate OpenLens installation
+  assert:
+    that:
+      - openlens_executable.stat.exists
+      - openlens_executable.stat.executable
+    fail_msg: "OpenLens was not found at /opt/OpenLens/open-lens"
+    success_msg: "OpenLens installed successfully at /opt/OpenLens/"

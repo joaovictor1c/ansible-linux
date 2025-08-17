@@ -1,0 +1,159 @@
+---
+- name: Remove old Docker versions
+  apt:
+    name:
+      - docker
+      - docker-engine
+      - docker.io
+      - containerd
+      - runc
+    state: absent
+
+- name: Add Docker GPG key
+  apt_key:
+    url: https://download.docker.com/linux/ubuntu/gpg
+    state: present
+  register: docker_key
+
+- name: Detect system architecture
+  command: dpkg --print-architecture
+  register: system_arch
+  changed_when: false
+
+- name: Detect Ubuntu version
+  command: lsb_release -cs
+  register: ubuntu_version
+  changed_when: false
+
+- name: Add Docker repository
+  apt_repository:
+    repo: "deb [arch={{ system_arch.stdout }}] https://download.docker.com/linux/ubuntu {{ ubuntu_version.stdout }} stable"
+    state: present
+    update_cache: yes
+
+- name: Install Docker
+  apt:
+    name:
+      - docker-ce
+      - docker-ce-cli
+      - containerd.io
+      - docker-compose-plugin
+      - docker-buildx-plugin
+    state: present
+    update_cache: yes
+  register: docker_install
+
+- name: Create docker group if not exists
+  group:
+    name: docker
+    state: present
+
+- name: Ensure Docker is started
+  systemd:
+    name: docker
+    state: started
+    enabled: yes
+    daemon_reload: yes
+
+- name: Add user to docker group
+  user:
+    name: "{{ current_user }}"
+    groups: docker
+    append: yes
+  when: current_user != "root"
+
+- name: Configure Docker daemon.json for better performance
+  copy:
+    dest: /etc/docker/daemon.json
+    content: |
+      {
+        "log-driver": "json-file",
+        "log-opts": {
+          "max-size": "10m",
+          "max-file": "3"
+        },
+        "storage-driver": "overlay2",
+        "default-ulimits": {
+          "nofile": {
+            "Name": "nofile",
+            "Hard": 64000,
+            "Soft": 64000
+          }
+        }
+      }
+    backup: yes
+  notify: restart docker
+
+- name: Create Docker config directory for user
+  file:
+    path: "{{ user_home }}/.docker"
+    state: directory
+    owner: "{{ current_user }}"
+    group: "{{ current_user }}"
+    mode: '0755'
+
+- name: Ensure docker.sock has correct permissions
+  file:
+    path: /var/run/docker.sock
+    group: docker
+    mode: '0666'
+
+- name: Create Docker socket override directory
+  file:
+    path: /etc/systemd/system/docker.socket.d
+    state: directory
+    mode: '0755'
+
+- name: Create override file for Docker socket permissions
+  copy:
+    dest: /etc/systemd/system/docker.socket.d/override.conf
+    content: |
+      [Socket]
+      SocketMode=0666
+      SocketUser=root
+      SocketGroup=docker
+    force: yes
+  notify: restart docker socket
+
+- name: Restart Docker to apply configurations
+  systemd:
+    name: docker
+    state: restarted
+    daemon_reload: yes
+
+- name: Wait for Docker to start completely
+  wait_for:
+    path: /var/run/docker.sock
+    state: present
+    timeout: 30
+
+- name: Apply permissions immediately on docker.sock
+  command: chmod 666 /var/run/docker.sock
+  changed_when: true
+
+- name: Verify Docker status
+  command: docker version
+  register: docker_version_check
+  changed_when: false
+
+- name: Validate Docker
+  assert:
+    that:
+      - docker_version_check.rc == 0
+    fail_msg: "Docker was not installed correctly"
+    success_msg: "Docker installed and working"
+
+- name: Test Docker without sudo
+  become: no
+  command: docker run --rm hello-world
+  register: docker_user_test
+  ignore_errors: yes
+  when: current_user != "root"
+
+- name: Validate Docker for non-root user
+  assert:
+    that:
+      - docker_user_test.rc == 0 or current_user == "root"
+    fail_msg: "Docker is not working for non-root user. May need logout/login"
+    success_msg: "Docker configured correctly for user"
+  when: current_user != "root"
