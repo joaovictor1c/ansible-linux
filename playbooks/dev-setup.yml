@@ -5,14 +5,22 @@
   gather_facts: yes
 
   roles:
-    - base-packages
-    - nodejs
-    - java-maven
-    - docker
-    - aws-cli
-    - kubernetes-tools
-    - development-ides
-    - shell-environment
+    - role: base-packages
+      tags: ['base', 'packages']
+    - role: nodejs
+      tags: ['nodejs', 'node']
+    - role: java-maven
+      tags: ['java', 'maven']
+    - role: docker
+      tags: ['docker', 'containers']
+    - role: aws-cli
+      tags: ['aws', 'cli']
+    - role: kubernetes-tools
+      tags: ['kubernetes', 'k8s', 'kubectl', 'kind']
+    - role: development-ides
+      tags: ['ides', 'editors', 'intellij', 'vscode', 'postman']
+    - role: shell-environment
+      tags: ['shell', 'zsh']
 
   post_tasks:
     - name: Generate installation report

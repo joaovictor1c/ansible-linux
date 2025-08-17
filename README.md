@@ -78,6 +78,51 @@ role-name/
     └── main.yml          # Metadados e dependências
 ```
 
+#### 📂 Detalhamento dos Diretórios
+
+**`tasks/`** - Tarefas Principais
+- Contém as tarefas que a role executará
+- `main.yml` é o ponto de entrada principal
+- Pode incluir outros arquivos YAML para organização
+- Define a lógica de instalação, configuração e validação
+
+**`defaults/`** - Valores Padrão
+- Define variáveis com valores padrão para a role
+- Menor prioridade na hierarquia de variáveis do Ansible
+- Pode ser sobrescrito por `vars/`, `group_vars/` ou `host_vars/`
+- Ideal para configurações que podem ser customizadas pelo usuário
+
+**`vars/`** - Variáveis Específicas
+- Variáveis com alta prioridade, difíceis de sobrescrever
+- Usadas para valores que não devem ser alterados pelo usuário
+- Configurações internas da role
+- Caminhos fixos, URLs de download, etc.
+
+**`files/`** - Arquivos Estáticos
+- Arquivos copiados "como estão" para o host de destino
+- Scripts, binários, arquivos de configuração estáticos
+- Usados com o módulo `copy` do Ansible
+- Não passam por processamento de templates
+
+**`templates/`** - Templates Jinja2
+- Arquivos que passam por processamento de template
+- Permitem uso de variáveis e lógica condicional
+- Extensão `.j2` (Jinja2)
+- Usados com o módulo `template` do Ansible
+- Ideais para arquivos de configuração dinâmicos
+
+**`handlers/`** - Manipuladores de Eventos
+- Tarefas executadas apenas quando notificadas
+- Executadas no final do playbook, uma única vez
+- Comumente usadas para reiniciar serviços
+- Acionadas por `notify:` nas tasks
+
+**`meta/`** - Metadados e Dependências
+- Informações sobre a role (autor, descrição, licença)
+- Dependências de outras roles
+- Versões suportadas de sistemas operacionais
+- Tags e categorias da role
+
 ## 🚀 Como Executar
 
 ### Pré-requisitos
