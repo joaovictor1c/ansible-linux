@@ -18,6 +18,36 @@
     remote_src: yes
   when: aws_installed.rc != 0
 
+- name: Verificar se instalador foi extraído
+  stat:
+    path: /tmp/aws/install
+  register: aws_installer
+  when: aws_installed.rc != 0
+
 - name: Instalar AWS CLI
   command: /tmp/aws/install --update
-  when: aws_installed.rc != 0 or "'aws-cli/2' not in aws_installed.stdout"
+  when: aws_installed.rc != 0 and aws_installer.stat.exists
+
+- name: Verificar instalação do AWS CLI
+  command: aws --version
+  register: aws_version_output
+  when: aws_installed.rc != 0 and aws_installer.stat.exists
+
+- name: Exibir versão instalada
+  debug:
+    msg: "AWS CLI instalado com sucesso: {{ aws_version_output.stdout }}"
+  when: aws_installed.rc != 0 and aws_installer.stat.exists and aws_version_output.rc == 0
+
+- name: AWS CLI já está instalado
+  debug:
+    msg: "AWS CLI já está instalado: {{ aws_installed.stdout }}"
+  when: aws_installed.rc == 0
+
+- name: Limpar arquivos temporários do AWS CLI
+  file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - /tmp/awscliv2.zip
+    - /tmp/aws
+  when: aws_installed.rc != 0

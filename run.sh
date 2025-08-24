@@ -88,9 +88,49 @@ check_dependencies() {
     log_success "Dependências básicas verificadas"
 }
 
+# Função para validar credenciais sudo
+validate_sudo() {
+    log_info "Validando acesso sudo..."
+    
+    # Tentar usar sudo sem senha primeiro
+    if sudo -n true 2>/dev/null; then
+        log_success "Sudo configurado (sem senha necessária)"
+        return 0
+    fi
+    
+    # Pedir senha sudo
+    log_info "Este script precisa de privilégios administrativos para:"
+    echo "  • Instalar pacotes do sistema"
+    echo "  • Configurar repositórios"
+    echo "  • Gerenciar serviços"
+    echo ""
+    
+    # Pedir senha e validar
+    if sudo -v; then
+        log_success "Credenciais sudo validadas"
+        
+        # Manter sessão sudo ativa durante execução
+        log_info "Mantendo sessão sudo ativa..."
+        # Executa em background para renovar sudo a cada 4 minutos
+        (while true; do sleep 240; sudo -v; done) &
+        SUDO_REFRESH_PID=$!
+        
+        # Cleanup quando script terminar
+        trap "kill $SUDO_REFRESH_PID 2>/dev/null" EXIT
+        
+        return 0
+    else
+        log_error "Falha na autenticação sudo"
+        exit 1
+    fi
+}
+
 # Função para configurar ambiente inicial
 setup_environment() {
     log_info "Configurando ambiente inicial..."
+    
+    # Validar sudo primeiro
+    validate_sudo
     
     # Atualizar sistema
     log_info "Atualizando lista de pacotes..."
@@ -112,14 +152,6 @@ setup_environment() {
         fi
     else
         log_success "Ansible já está instalado"
-    fi
-    
-    # Configurar sudo sem senha (temporário)
-    if ! sudo -n true 2>/dev/null; then
-        log_info "Configurando sudo sem senha para este usuário..."
-        echo "$USER ALL=(ALL) NOPASSWD: ALL" | sudo tee /etc/sudoers.d/ansible-$USER > /dev/null
-        log_warning "IMPORTANTE: Sudo sem senha foi configurado temporariamente"
-        log_warning "Execute 'sudo rm /etc/sudoers.d/ansible-$USER' após a instalação"
     fi
     
     log_success "Ambiente configurado!"
@@ -225,7 +257,6 @@ main() {
                 exit 0
                 ;;
             --setup)
-                check_dependencies
                 setup_environment
                 exit 0
                 ;;
@@ -245,6 +276,7 @@ main() {
     
     # Se chegou até aqui, executa o playbook
     check_dependencies
+    validate_sudo  # Validar sudo antes de executar playbook
     run_playbook "$@"
 }
 

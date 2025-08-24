@@ -24,71 +24,73 @@
   loop:
     - docker
 
-- name: Gerar relatório de instalação
-  copy:
-    dest: "/tmp/dev-environment-report.txt"
-    content: |
-      ========================================
-      RELATÓRIO DE INSTALAÇÃO - AMBIENTE DEV
-      ========================================
-      Data: {{ ansible_date_time.iso8601 }}
-      Host: {{ ansible_hostname }}
-      Usuário: {{ current_user }}
-      Sistema: {{ ansible_os_family }} {{ ansible_distribution }} {{ ansible_distribution_version }}
-      
-      VERSÕES INSTALADAS:
-      -------------------
-      {% for item in version_outputs.results %}
-      {% if item.stdout is defined and item.stdout != "" %}
-      {{ item.item.name | upper }}: {{ item.stdout.strip() }}
-      {% endif %}
-      {% endfor %}
-      
-      SERVIÇOS:
-      ---------
-      Docker: {{ 'ATIVO' if service_status.results[0].status.ActiveState == 'active' else 'INATIVO' }}
-      
-      CONFIGURAÇÕES:
-      --------------
-      ✓ Java JAVA_HOME configurado
-      ✓ Maven PATH configurado
-      ✓ Docker configurado para uso sem sudo
-      ✓ Zsh definido como shell padrão
-      ✓ Oh My Zsh com plugins instalado
-      ✓ Aliases e funções úteis configurados
-      
-      COMANDOS DE TESTE:
-      ------------------
-      java -version
-      mvn -version
-      node --version && npm --version
-      docker run hello-world
-      aws --version
-      kubectl version --client
-      kind version
-      code --version
-      echo $SHELL
-      
-      PRÓXIMOS PASSOS:
-      ----------------
-      1. Logout/login para aplicar configurações do grupo docker
-      2. Configurar AWS CLI: aws configure
-      3. Testar ambiente: docker run hello-world
-      4. Criar cluster Kubernetes: kind create cluster --name dev
-      
-      ========================================
-      INSTALAÇÃO CONCLUÍDA COM SUCESSO!
-      ========================================
-
-- name: Exibir localização do relatório
-  debug:
-    msg: "📊 Relatório completo salvo em: /tmp/dev-environment-report.txt"
-
-- name: Mostrar resumo da instalação
+- name: Exibir cabeçalho do relatório
   debug:
     msg:
-      - "✅ Ambiente de desenvolvimento configurado!"
-      - "🔧 Ferramentas instaladas: Java, Maven, Node.js, Docker, AWS CLI, kubectl, kind, VSCode, IntelliJ, Postman"
+      - "========================================"
+      - "RELATÓRIO DE INSTALAÇÃO - AMBIENTE DEV"
+      - "========================================"
+      - "Data: {{ ansible_date_time.iso8601 }}"
+      - "Host: {{ ansible_hostname }}"
+      - "Usuário: {{ current_user }}"
+      - "Sistema: {{ ansible_os_family }} {{ ansible_distribution }} {{ ansible_distribution_version }}"
+
+- name: Exibir versões instaladas
+  debug:
+    msg: "{{ item.item.name | upper }}: {{ item.stdout.strip() }}"
+  loop: "{{ version_outputs.results }}"
+  when: item.stdout is defined and item.stdout != ""
+  loop_control:
+    label: "{{ item.item.name }}"
+
+- name: Exibir status dos serviços
+  debug:
+    msg: "Docker: {{ 'ATIVO' if service_status.results[0].status.ActiveState == 'active' else 'INATIVO' }}"
+
+- name: Exibir configurações realizadas
+  debug:
+    msg:
+      - ""
+      - "CONFIGURAÇÕES:"
+      - "✓ Java JAVA_HOME configurado"
+      - "✓ Maven PATH configurado"
+      - "✓ Docker configurado para uso sem sudo"
+      - "✓ Zsh definido como shell padrão"
+      - "✓ Oh My Zsh com plugins instalado"
+      - "✓ Aliases e funções úteis configurados"
+
+- name: Exibir comandos de teste
+  debug:
+    msg:
+      - ""
+      - "COMANDOS DE TESTE:"
+      - "java -version"
+      - "mvn -version"
+      - "node --version && npm --version"
+      - "docker run hello-world"
+      - "aws --version"
+      - "kubectl version --client"
+      - "kind version"
+      - "code --version"
+      - "echo $SHELL"
+
+- name: Exibir próximos passos
+  debug:
+    msg:
+      - ""
+      - "PRÓXIMOS PASSOS:"
+      - "1. Logout/login para aplicar configurações do grupo docker"
+      - "2. Configurar AWS CLI: aws configure"
+      - "3. Testar ambiente: docker run hello-world"
+      - "4. Criar cluster Kubernetes: kind create cluster --name dev"
+
+- name: Exibir conclusão
+  debug:
+    msg:
+      - ""
+      - "========================================"
+      - "✅ INSTALAÇÃO CONCLUÍDA COM SUCESSO!"
+      - "========================================"
+      - "🔧 Ferramentas: Java, Maven, Node.js, Docker, AWS CLI, kubectl, kind, VSCode, IntelliJ, Postman"
       - "🐚 Shell: Zsh + Oh My Zsh configurado"
-      - "📋 Relatório: /tmp/dev-environment-report.txt"
       - "🔄 IMPORTANTE: Faça logout/login para aplicar todas as configurações!"
