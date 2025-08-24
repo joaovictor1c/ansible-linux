@@ -1,0 +1,17 @@
+---
+- name: Verificar se OpenLens está instalado
+  stat:
+    path: /opt/OpenLens/open-lens
+  register: openlens_installed
+
+- name: Baixar pacote OpenLens .deb
+  get_url:
+    url: "{{ openlens_base_url }}/v{{ openlens_version }}/OpenLens-{{ openlens_version }}.amd64.deb"
+    dest: "/tmp/OpenLens-{{ openlens_version }}.amd64.deb"
+  when: not openlens_installed.stat.exists
+
+- name: Instalar pacote OpenLens .deb
+  apt:
+    deb: "/tmp/OpenLens-{{ openlens_version }}.amd64.deb"
+    state: present
+  when: not openlens_installed.stat.exists

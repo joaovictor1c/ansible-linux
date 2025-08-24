@@ -1,0 +1,39 @@
+---
+- name: Verificar se Postman está instalado
+  stat:
+    path: /opt/Postman/Postman
+  register: postman_exists
+
+- name: Baixar Postman
+  get_url:
+    url: "{{ postman_url }}"
+    dest: /tmp/postman.tar.gz
+  when: not postman_exists.stat.exists
+
+- name: Extrair Postman
+  unarchive:
+    src: /tmp/postman.tar.gz
+    dest: /opt/
+    remote_src: yes
+    creates: /opt/Postman/Postman
+  when: not postman_exists.stat.exists
+
+- name: Criar symlink para Postman
+  file:
+    src: /opt/Postman/Postman
+    dest: /usr/local/bin/postman
+    state: link
+
+- name: Criar desktop entry para Postman
+  copy:
+    dest: /usr/share/applications/postman.desktop
+    content: |
+      [Desktop Entry]
+      Version=1.0
+      Type=Application
+      Name=Postman
+      Icon=/opt/Postman/app/resources/app/assets/icon.png
+      Exec=/opt/Postman/Postman %U
+      Comment=API Development Environment
+      Categories=Development;
+      Terminal=false

@@ -1,0 +1,29 @@
+---
+# Versões dos softwares
+maven_version: "3.9.11"
+java_version: "17"
+node_version: "24"
+kubectl_version: "1.32.0"
+kind_version: "0.23.0"
+helm_version: "3.16.4"
+openlens_version: "6.5.2-366"
+intellij_version: "2024.2.3"
+
+# Configurações de usuário
+user_home: "{{ lookup('env', 'HOME') }}"
+current_user: "{{ lookup('env', 'USER') }}"
+
+# URLs de download (pode ser personalizado via .env)
+maven_base_url: "{{ lookup('env', 'MAVEN_URL') | default('https://dlcdn.apache.org/maven/maven-3') }}"
+aws_cli_url: "{{ lookup('env', 'AWS_CLI_URL') | default('https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip') }}"
+kubectl_base_url: "{{ lookup('env', 'KUBECTL_URL') | default('https://dl.k8s.io/release') }}"
+kind_base_url: "{{ lookup('env', 'KIND_URL') | default('https://kind.sigs.k8s.io/dl') }}"
+helm_install_script_url: "{{ lookup('env', 'HELM_URL') | default('https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3') }}"
+openlens_base_url: "{{ lookup('env', 'OPENLENS_URL') | default('https://github.com/MuhammedKalkan/OpenLens/releases/download') }}"
+intellij_base_url: "{{ lookup('env', 'INTELLIJ_URL') | default('https://download.jetbrains.com/idea') }}"
+postman_url: "{{ lookup('env', 'POSTMAN_URL') | default('https://dl.pstmn.io/download/latest/linux64') }}"
+
+# Configurações de rede (para ambientes corporativos)
+http_proxy: "{{ lookup('env', 'HTTP_PROXY') | default('') }}"
+https_proxy: "{{ lookup('env', 'HTTPS_PROXY') | default('') }}"
+no_proxy: "{{ lookup('env', 'NO_PROXY') | default('') }}"

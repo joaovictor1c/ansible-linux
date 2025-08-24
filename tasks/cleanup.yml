@@ -1,0 +1,19 @@
+---
+- name: Limpar arquivos temporários
+  file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - /tmp/maven.tar.gz
+    - /tmp/awscliv2.zip
+    - /tmp/aws
+    - /tmp/intellij.tar.gz
+    - /tmp/postman.tar.gz
+    - /tmp/install-omz.sh
+    - "/tmp/OpenLens-{{ openlens_version }}.amd64.deb"
+  ignore_errors: yes
+
+- name: Limpar cache do apt
+  apt:
+    autoclean: yes
+    autoremove: yes

@@ -1,4 +1,0 @@
----
-kubectl_version: "1.32.0"
-kind_version: "0.23.0"
-openlens_version: "6.5.2-366"

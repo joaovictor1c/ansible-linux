@@ -1,0 +1,22 @@
+---
+- name: Atualizar cache do apt
+  apt:
+    update_cache: yes
+    cache_valid_time: 3600
+
+- name: Instalar pacotes base essenciais
+  apt:
+    name:
+      - curl
+      - wget
+      - unzip
+      - git
+      - apt-transport-https
+      - ca-certificates
+      - gnupg
+      - software-properties-common
+      - jq
+      - vim
+      - htop
+      - tree
+    state: present

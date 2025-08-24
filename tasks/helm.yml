@@ -1,0 +1,39 @@
+---
+- name: Verificar se o Helm já está instalado
+  command: helm version --client
+  register: helm_check
+  ignore_errors: yes
+  changed_when: false
+
+- name: Baixar e instalar Helm
+  block:
+    - name: Baixar script de instalação do Helm
+      get_url:
+        url: "{{ helm_install_script_url }}"
+        dest: /tmp/get_helm.sh
+        mode: '0755'
+
+    - name: Executar instalação do Helm
+      shell: /tmp/get_helm.sh
+      environment:
+        HELM_INSTALL_DIR: /usr/local/bin
+
+    - name: Remover script de instalação
+      file:
+        path: /tmp/get_helm.sh
+        state: absent
+
+    - name: Verificar instalação
+      command: helm version --client
+      register: helm_version_output
+
+    - name: Exibir versão instalada
+      debug:
+        msg: "Helm instalado com sucesso: {{ helm_version_output.stdout }}"
+
+  when: helm_check.rc != 0
+
+- name: Helm já está instalado
+  debug:
+    msg: "Helm já está instalado: {{ helm_check.stdout }}"
+  when: helm_check.rc == 0

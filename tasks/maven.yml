@@ -1,0 +1,35 @@
+---
+- name: Verificar se Maven já está instalado
+  stat:
+    path: "/opt/apache-maven-{{ maven_version }}"
+  register: maven_exists
+
+- name: Baixar Maven
+  get_url:
+    url: "{{ maven_base_url }}/{{ maven_version }}/binaries/apache-maven-{{ maven_version }}-bin.tar.gz"
+    dest: /tmp/maven.tar.gz
+    checksum: sha512:{{ maven_base_url }}/{{ maven_version }}/binaries/apache-maven-{{ maven_version }}-bin.tar.gz.sha512
+  when: not maven_exists.stat.exists
+
+- name: Extrair Maven
+  unarchive:
+    src: /tmp/maven.tar.gz
+    dest: /opt/
+    remote_src: yes
+    creates: "/opt/apache-maven-{{ maven_version }}"
+  when: not maven_exists.stat.exists
+
+- name: Criar symlink para Maven
+  file:
+    src: "/opt/apache-maven-{{ maven_version }}"
+    dest: /opt/maven
+    state: link
+
+- name: Configurar variáveis do Maven
+  copy:
+    dest: /etc/profile.d/maven.sh
+    mode: '0755'
+    content: |
+      export M2_HOME=/opt/maven
+      export MAVEN_HOME=/opt/maven
+      export PATH=$M2_HOME/bin:$PATH

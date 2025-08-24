@@ -1,0 +1,95 @@
+---
+- name: Verificar se Docker está instalado
+  command: docker --version
+  register: docker_installed
+  changed_when: false
+  failed_when: false
+
+- name: Remover versões antigas do Docker
+  apt:
+    name:
+      - docker
+      - docker-engine
+      - docker.io
+      - containerd
+      - runc
+    state: absent
+  when: docker_installed.rc != 0
+
+- name: Adicionar chave GPG do Docker
+  apt_key:
+    url: https://download.docker.com/linux/ubuntu/gpg
+    state: present
+
+- name: Detectar arquitetura do sistema
+  command: dpkg --print-architecture
+  register: system_arch
+  changed_when: false
+
+- name: Detectar versão do Ubuntu
+  command: lsb_release -cs
+  register: ubuntu_version
+  changed_when: false
+
+- name: Adicionar repositório do Docker
+  apt_repository:
+    repo: "deb [arch={{ system_arch.stdout }}] https://download.docker.com/linux/ubuntu {{ ubuntu_version.stdout }} stable"
+    state: present
+    update_cache: yes
+
+- name: Instalar Docker
+  apt:
+    name:
+      - docker-ce
+      - docker-ce-cli
+      - containerd.io
+      - docker-compose-plugin
+      - docker-buildx-plugin
+    state: present
+
+- name: Criar grupo docker
+  group:
+    name: docker
+    state: present
+
+- name: Iniciar e habilitar Docker
+  systemd:
+    name: docker
+    state: started
+    enabled: yes
+    daemon_reload: yes
+
+- name: Adicionar usuário ao grupo docker
+  user:
+    name: "{{ current_user }}"
+    groups: docker
+    append: yes
+  when: current_user != "root"
+
+- name: Configurar Docker daemon.json
+  copy:
+    dest: /etc/docker/daemon.json
+    content: |
+      {
+        "log-driver": "json-file",
+        "log-opts": {
+          "max-size": "10m",
+          "max-file": "3"
+        },
+        "storage-driver": "overlay2",
+        "default-ulimits": {
+          "nofile": {
+            "Name": "nofile",
+            "Hard": 64000,
+            "Soft": 64000
+          }
+        }
+      }
+    backup: yes
+  notify: restart docker
+
+- name: Configurar permissões do Docker socket
+  file:
+    path: /var/run/docker.sock
+    group: docker
+    mode: '0666'

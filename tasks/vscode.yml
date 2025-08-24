@@ -1,0 +1,27 @@
+---
+- name: Verificar se VSCode está instalado
+  command: code --version
+  register: vscode_installed
+  changed_when: false
+  failed_when: false
+  become: no
+
+- name: Adicionar chave do VSCode
+  apt_key:
+    url: https://packages.microsoft.com/keys/microsoft.asc
+    state: present
+  when: vscode_installed.rc != 0
+
+- name: Adicionar repositório do VSCode
+  apt_repository:
+    repo: "deb [arch=amd64,arm64,armhf] https://packages.microsoft.com/repos/code stable main"
+    state: present
+    filename: vscode
+  when: vscode_installed.rc != 0
+
+- name: Instalar VSCode
+  apt:
+    name: code
+    state: present
+    update_cache: yes
+  when: vscode_installed.rc != 0

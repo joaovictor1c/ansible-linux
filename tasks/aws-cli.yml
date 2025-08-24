@@ -1,0 +1,23 @@
+---
+- name: Verificar se AWS CLI está instalado
+  command: aws --version
+  register: aws_installed
+  changed_when: false
+  failed_when: false
+
+- name: Baixar AWS CLI
+  get_url:
+    url: "{{ aws_cli_url }}"
+    dest: /tmp/awscliv2.zip
+  when: aws_installed.rc != 0
+
+- name: Extrair AWS CLI
+  unarchive:
+    src: /tmp/awscliv2.zip
+    dest: /tmp/
+    remote_src: yes
+  when: aws_installed.rc != 0
+
+- name: Instalar AWS CLI
+  command: /tmp/aws/install --update
+  when: aws_installed.rc != 0 or "'aws-cli/2' not in aws_installed.stdout"

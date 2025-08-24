@@ -1,0 +1,13 @@
+---
+- name: Verificar se kubectl está instalado
+  stat:
+    path: /usr/local/bin/kubectl
+  register: kubectl_exists
+
+- name: Baixar kubectl
+  get_url:
+    url: "{{ kubectl_base_url }}/v{{ kubectl_version }}/bin/linux/amd64/kubectl"
+    dest: /usr/local/bin/kubectl
+    mode: '0755'
+    checksum: sha256:{{ kubectl_base_url }}/v{{ kubectl_version }}/bin/linux/amd64/kubectl.sha256
+  when: not kubectl_exists.stat.exists

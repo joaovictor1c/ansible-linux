@@ -1,0 +1,95 @@
+---
+- name: Verificar se Zsh está instalado
+  command: zsh --version
+  register: zsh_installed
+  changed_when: false
+  failed_when: false
+
+- name: Instalar Zsh e dependências
+  apt:
+    name:
+      - zsh
+      - fonts-powerline
+    state: present
+  when: zsh_installed.rc != 0
+
+- name: Definir Zsh como shell padrão para o usuário
+  user:
+    name: "{{ current_user }}"
+    shell: /usr/bin/zsh
+  when: current_user != "root"
+
+- name: Verificar se Oh My Zsh já está instalado
+  stat:
+    path: "{{ user_home }}/.oh-my-zsh"
+  register: omz_exists
+
+- name: Baixar script de instalação do Oh My Zsh
+  get_url:
+    url: https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh
+    dest: /tmp/install-omz.sh
+    mode: '0755'
+  when: not omz_exists.stat.exists
+
+- name: Instalar Oh My Zsh
+  become_user: "{{ current_user }}"
+  shell: RUNZSH=no CHSH=no sh /tmp/install-omz.sh
+  args:
+    creates: "{{ user_home }}/.oh-my-zsh"
+  when: not omz_exists.stat.exists
+
+- name: Clonar plugins do Zsh
+  become_user: "{{ current_user }}"
+  git:
+    repo: "{{ item.repo }}"
+    dest: "{{ user_home }}/.oh-my-zsh/custom/plugins/{{ item.name }}"
+    version: master
+  loop:
+    - { repo: "https://github.com/zsh-users/zsh-autosuggestions", name: "zsh-autosuggestions" }
+    - { repo: "https://github.com/zsh-users/zsh-syntax-highlighting", name: "zsh-syntax-highlighting" }
+    - { repo: "https://github.com/zsh-users/zsh-completions", name: "zsh-completions" }
+
+- name: Configurar plugins no .zshrc
+  become_user: "{{ current_user }}"
+  lineinfile:
+    path: "{{ user_home }}/.zshrc"
+    regexp: '^plugins=.*'
+    line: 'plugins=(git sudo z zsh-autosuggestions zsh-syntax-highlighting colored-man-pages docker docker-compose kubectl aws)'
+
+- name: Adicionar configurações personalizadas ao .zshrc
+  become_user: "{{ current_user }}"
+  blockinfile:
+    path: "{{ user_home }}/.zshrc"
+    marker: "# {mark} ANSIBLE MANAGED BLOCK - DEV ENVIRONMENT"
+    block: |
+      # Java
+      export JAVA_HOME=/usr/lib/jvm/java-{{ java_version }}-openjdk-amd64
+      export PATH=$JAVA_HOME/bin:$PATH
+      
+      # Maven
+      export M2_HOME=/opt/maven
+      export MAVEN_HOME=/opt/maven
+      export PATH=$M2_HOME/bin:$PATH
+      
+      # Aliases úteis
+      alias ll='ls -alF'
+      alias la='ls -A'
+      alias l='ls -CF'
+      alias k='kubectl'
+      alias d='docker'
+      alias dc='docker-compose'
+      alias dps='docker ps'
+      alias dpsa='docker ps -a'
+      alias di='docker images'
+      
+      # Funções Docker
+      dsh() { docker exec -it $1 /bin/bash || docker exec -it $1 /bin/sh; }
+      dstop() { docker stop $(docker ps -q); }
+      drmv() { docker rm $(docker ps -aq); }
+      
+      # Autocompletion kubectl
+      source <(kubectl completion zsh) 2>/dev/null || true
+      
+      # Editor padrão
+      export EDITOR=vim
+      export VISUAL=vim

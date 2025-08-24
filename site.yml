@@ -1,0 +1,84 @@
+---
+- name: Configuração completa do ambiente de desenvolvimento
+  hosts: localhost
+  become: true
+  vars_files:
+    - vars/main.yml
+  
+  handlers:
+    - name: restart docker
+      systemd:
+        name: docker
+        state: restarted
+        daemon_reload: yes
+
+    - name: restart docker socket
+      systemd:
+        name: docker.socket
+        state: restarted
+        daemon_reload: yes
+
+  tasks:
+    - name: Executar instalação de pacotes base
+      import_tasks: tasks/base-packages.yml
+      tags: [base-packages]
+
+    - name: Executar instalação do Node.js
+      import_tasks: tasks/nodejs.yml
+      tags: [nodejs]
+
+    - name: Executar instalação do Java
+      import_tasks: tasks/java.yml
+      tags: [java]
+
+    - name: Executar instalação do Maven
+      import_tasks: tasks/maven.yml
+      tags: [maven]
+
+    - name: Executar instalação do Docker
+      import_tasks: tasks/docker.yml
+      tags: [docker]
+
+    - name: Executar instalação do Helm
+      import_tasks: tasks/helm.yml
+      tags: [helm]
+
+    - name: Executar instalação do AWS CLI
+      import_tasks: tasks/aws-cli.yml
+      tags: [aws-cli]
+
+    - name: Executar instalação do kubectl
+      import_tasks: tasks/kubectl.yml
+      tags: [kubectl]
+
+    - name: Executar instalação do kind
+      import_tasks: tasks/kind.yml
+      tags: [kind]
+
+    - name: Executar instalação do OpenLens
+      import_tasks: tasks/openlens.yml
+      tags: [openlens]
+
+    - name: Executar instalação do IntelliJ IDEA
+      import_tasks: tasks/intellij.yml
+      tags: [intellij]
+
+    - name: Executar instalação do Postman
+      import_tasks: tasks/postman.yml
+      tags: [postman]
+
+    - name: Executar instalação do VSCode
+      import_tasks: tasks/vscode.yml
+      tags: [vscode]
+
+    - name: Executar configuração do Zsh
+      import_tasks: tasks/zsh.yml
+      tags: [zsh]
+
+    - name: Executar limpeza do sistema
+      import_tasks: tasks/cleanup.yml
+      tags: [cleanup]
+
+    - name: Gerar relatório final
+      import_tasks: tasks/report.yml
+      tags: [report]

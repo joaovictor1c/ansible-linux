@@ -1,0 +1,22 @@
+# Arquivos sensíveis
+.env
+*.log
+*.retry
+
+# Arquivos temporários
+/tmp/
+*.tmp
+*.bak
+*~
+
+# Arquivos de cache do Ansible
+.ansible/
+ansible.log
+
+# Arquivos de configuração local
+local_vars.yml
+secrets.yml
+
+# Diretórios de download
+downloads/
+cache/

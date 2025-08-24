@@ -1,376 +1,255 @@
 # Ansible Development Environment Setup
 
-Este projeto automatiza a configuração completa de um ambiente de desenvolvimento no Ubuntu usando Ansible. A estrutura é organizada por responsabilidades, seguindo as melhores práticas do Ansible.
+Este projeto Ansible configura um ambiente completo de desenvolvimento com todas as ferramentas essenciais para desenvolvimento Java, Node.js, Docker, Kubernetes e outras tecnologias.
+
+## 🛠️ Ferramentas Instaladas
+
+- **Java 17** com JAVA_HOME configurado
+- **Maven 3.9.11** com PATH configurado
+- **Node.js 24** com npm
+- **Docker CE** com configuração sem sudo
+- **AWS CLI v2**
+- **kubectl 1.32.0**
+- **kind 0.23.0** (Kubernetes in Docker)
+- **OpenLens 6.5.2** (Interface gráfica para Kubernetes)
+- **IntelliJ IDEA Community 2024.2.3**
+- **Postman** (ferramenta de API)
+- **Visual Studio Code**
+- **Zsh + Oh My Zsh** com plugins e configurações
 
 ## 📁 Estrutura do Projeto
 
 ```
 ansible/
-├── playbooks/              # Playbooks principais
-│   ├── dev-setup.yml       # Playbook principal do ambiente dev
-│   └── site.yml            # Master playbook
-├── roles/                  # Roles organizadas por responsabilidade
-│   ├── base-packages/      # Pacotes base do sistema (curl, git, etc.)
-│   ├── java-maven/         # Instalação e configuração Java + Maven
-│   ├── nodejs/             # Instalação e configuração Node.js + npm
-│   ├── docker/             # Docker com configuração não-root
-│   ├── kubernetes-tools/   # kubectl, kind, OpenLens
-│   ├── aws-cli/            # AWS CLI v2
-│   ├── development-ides/   # IntelliJ IDEA, Postman, VSCode
-│   └── shell-environment/  # Zsh + Oh My Zsh + plugins
-├── group_vars/             # Variáveis globais
-│   └── all.yml             # Configurações centralizadas
-├── host_vars/              # Variáveis específicas por host
-├── inventory/              # Inventários
-│   └── localhost.yml       # Configuração para localhost
-├── tasks/                  # Tasks compartilhadas
-│   └── generate_report.yml # Geração do relatório final
-├── BEST_PRACTICES.md       # Diretrizes e boas práticas
-├── CLAUDE.md              # Documentação para Claude Code
-└── README.md              # Este arquivo
-```
-
-## 🏗️ Arquitetura
-
-### Organização por Responsabilidades
-
-Cada role tem uma responsabilidade específica e bem definida:
-
-- **base-packages**: Instala dependências básicas necessárias para outras roles
-- **java-maven**: Configura ambiente Java com Maven para desenvolvimento
-- **nodejs**: Instala Node.js e npm para desenvolvimento frontend/backend
-- **docker**: Configura Docker com acesso sem sudo para containerização
-- **kubernetes-tools**: Instala ferramentas para desenvolvimento Kubernetes
-- **aws-cli**: Instala AWS CLI para integração com serviços AWS
-- **development-ides**: Instala IDEs e ferramentas de desenvolvimento
-- **shell-environment**: Configura shell produtivo com Zsh e Oh My Zsh
-
-### Dependências entre Roles
-
-```mermaid
-graph TD
-    A[base-packages] --> B[java-maven]
-    A --> C[nodejs]
-    A --> D[docker]
-    A --> E[aws-cli]
-    A --> F[development-ides]
-    A --> G[shell-environment]
-    D --> H[kubernetes-tools]
-```
-
-### Estrutura de uma Role
-
-Cada role segue a estrutura padrão do Ansible:
-
-```
-role-name/
-├── tasks/
-│   └── main.yml          # Tarefas principais
-├── handlers/
-│   └── main.yml          # Handlers (quando necessário)
+├── site.yml              # Playbook principal
+├── ansible.cfg           # Configurações do Ansible
+├── .env.example          # Exemplo de variáveis de ambiente
+├── .gitignore            # Arquivos a ignorar no git
+├── inventory/
+│   └── hosts             # Inventário de hosts
 ├── vars/
-│   └── main.yml          # Variáveis específicas
-├── defaults/
-│   └── main.yml          # Valores padrão
-├── files/                # Arquivos estáticos
-├── templates/            # Templates Jinja2
-└── meta/
-    └── main.yml          # Metadados e dependências
+│   └── main.yml          # Variáveis do projeto
+└── tasks/
+    ├── base-packages.yml # Instalação de pacotes base
+    ├── nodejs.yml        # Instalação do Node.js
+    ├── java.yml          # Instalação do Java
+    ├── maven.yml         # Instalação do Maven
+    ├── docker.yml        # Instalação e configuração do Docker
+    ├── aws-cli.yml       # Instalação do AWS CLI
+    ├── kubectl.yml       # Instalação do kubectl
+    ├── kind.yml          # Instalação do kind
+    ├── openlens.yml      # Instalação do OpenLens
+    ├── intellij.yml      # Instalação do IntelliJ IDEA
+    ├── postman.yml       # Instalação do Postman
+    ├── vscode.yml        # Instalação do VS Code
+    ├── zsh.yml           # Configuração do Zsh
+    ├── cleanup.yml       # Limpeza de arquivos temporários
+    └── report.yml        # Geração de relatório final
 ```
-
-#### 📂 Detalhamento dos Diretórios
-
-**`tasks/`** - Tarefas Principais
-- Contém as tarefas que a role executará
-- `main.yml` é o ponto de entrada principal
-- Pode incluir outros arquivos YAML para organização
-- Define a lógica de instalação, configuração e validação
-
-**`defaults/`** - Valores Padrão
-- Define variáveis com valores padrão para a role
-- Menor prioridade na hierarquia de variáveis do Ansible
-- Pode ser sobrescrito por `vars/`, `group_vars/` ou `host_vars/`
-- Ideal para configurações que podem ser customizadas pelo usuário
-
-**`vars/`** - Variáveis Específicas
-- Variáveis com alta prioridade, difíceis de sobrescrever
-- Usadas para valores que não devem ser alterados pelo usuário
-- Configurações internas da role
-- Caminhos fixos, URLs de download, etc.
-
-**`files/`** - Arquivos Estáticos
-- Arquivos copiados "como estão" para o host de destino
-- Scripts, binários, arquivos de configuração estáticos
-- Usados com o módulo `copy` do Ansible
-- Não passam por processamento de templates
-
-**`templates/`** - Templates Jinja2
-- Arquivos que passam por processamento de template
-- Permitem uso de variáveis e lógica condicional
-- Extensão `.j2` (Jinja2)
-- Usados com o módulo `template` do Ansible
-- Ideais para arquivos de configuração dinâmicos
-
-**`handlers/`** - Manipuladores de Eventos
-- Tarefas executadas apenas quando notificadas
-- Executadas no final do playbook, uma única vez
-- Comumente usadas para reiniciar serviços
-- Acionadas por `notify:` nas tasks
-
-**`meta/`** - Metadados e Dependências
-- Informações sobre a role (autor, descrição, licença)
-- Dependências de outras roles
-- Versões suportadas de sistemas operacionais
-- Tags e categorias da role
 
 ## 🚀 Como Executar
 
 ### Pré-requisitos
 
-```bash
-sudo apt update
-sudo apt install ansible
-```
+1. **Ansible instalado:**
+   ```bash
+   sudo apt update
+   sudo apt install ansible
+   ```
 
-### Execução Completa
+2. **Python 3 instalado** (geralmente já vem no sistema)
 
-```bash
-# Navegar para o diretório do projeto
-cd /path/to/ansible
+### Execução
 
-# Executar o playbook completo
-ansible-playbook -i inventory/localhost.yml playbooks/dev-setup.yml
+1. **Clone ou baixe este projeto**
 
-# Ou usar o master playbook
-ansible-playbook -i inventory/localhost.yml playbooks/site.yml
-```
+2. **Copie e configure o arquivo de ambiente (opcional):**
+   ```bash
+   cp .env.example .env
+   # Edite .env se necessário (URLs customizadas, proxy, etc.)
+   ```
 
-### Verificar Sintaxe
+3. **Configure a senha do sudo (escolha uma opção):**
+   
+   **Opção A - Via variável de ambiente (.env):**
+   ```bash
+   cp .env.example .env
+   # Edite o .env e defina: ANSIBLE_BECOME_PASS=sua_senha
+   source .env  # ou reinicie o terminal
+   ```
+   
+   **Opção B - Via variável de ambiente direta:**
+   ```bash
+   export ANSIBLE_BECOME_PASS=sua_senha
+   ```
+   
+   **Opção C - Via parâmetro do comando:**
+   ```bash
+   ansible-playbook site.yml --ask-become-pass
+   ```
 
-```bash
-# Verificar sintaxe do playbook
-ansible-playbook --syntax-check -i inventory/localhost.yml playbooks/dev-setup.yml
+4. **Execute o playbook:**
+   
+   **Opção A - Usando o script helper (recomendado):**
+   ```bash
+   ./run.sh
+   ```
+   
+   **Opção B - Comando direto:**
+   ```bash
+   ansible-playbook site.yml
+   ```
 
-# Executar em modo dry-run
-ansible-playbook --check -i inventory/localhost.yml playbooks/dev-setup.yml
-```
+5. **Ou execute com verificação prévia:**
+   ```bash
+   ansible-playbook site.yml --check  # Dry-run
+   ansible-playbook site.yml          # Execução real
+   ```
 
-## 🎯 Execução Parcial
+### Opções de Execução
 
-### Por Roles Específicas
+- **Executar apenas tarefas específicas:**
+  ```bash
+  ansible-playbook site.yml --tags "java,maven"
+  ```
 
-```bash
-# Executar apenas uma role específica
-ansible-playbook -i inventory/localhost.yml playbooks/dev-setup.yml --tags "docker"
+- **Pular tarefas específicas:**
+  ```bash
+  ansible-playbook site.yml --skip-tags "docker,zsh"
+  ```
 
-# Executar múltiplas roles
-ansible-playbook -i inventory/localhost.yml playbooks/dev-setup.yml --tags "docker,kubernetes-tools"
-
-# Pular roles específicas
-ansible-playbook -i inventory/localhost.yml playbooks/dev-setup.yml --skip-tags "development-ides"
-```
-
-### Tags Disponíveis
-
-Cada role pode ser executada individualmente usando tags:
-
-| Tag | Descrição | Componentes |
-|-----|-----------|-------------|
-| `base` | Pacotes básicos | curl, wget, git, jq |
-| `java` | Ambiente Java | OpenJDK 17, Maven |
-| `nodejs` | Ambiente Node.js | Node.js 24, npm |
-| `docker` | Containerização | Docker CE, configuração não-root |
-| `kubernetes` | Ferramentas K8s | kubectl, kind, OpenLens |
-| `aws` | Ferramentas AWS | AWS CLI v2 |
-| `ides` | IDEs e editores | IntelliJ, VSCode, Postman |
-| `shell` | Ambiente shell | Zsh, Oh My Zsh, plugins |
-
-### Exemplos de Uso
-
-```bash
-# Instalar apenas Docker e Kubernetes
-ansible-playbook -i inventory/localhost.yml playbooks/dev-setup.yml --tags "docker,kubernetes"
-
-# Instalar tudo exceto IDEs (para servidores)
-ansible-playbook -i inventory/localhost.yml playbooks/dev-setup.yml --skip-tags "ides"
-
-# Configurar apenas o ambiente de desenvolvimento básico
-ansible-playbook -i inventory/localhost.yml playbooks/dev-setup.yml --tags "base,java,nodejs,docker"
-
-# Configurar apenas o shell
-ansible-playbook -i inventory/localhost.yml playbooks/dev-setup.yml --tags "shell"
-```
+- **Modo verboso:**
+  ```bash
+  ansible-playbook site.yml -v    # Verboso
+  ansible-playbook site.yml -vvv  # Muito verboso
+  ```
 
 ## ⚙️ Configuração
 
-### Variáveis Centralizadas
+### Personalizando Versões
 
-Edite `group_vars/all.yml` para personalizar versões:
+Edite o arquivo `vars/main.yml` para alterar as versões dos softwares:
 
 ```yaml
-# Versões das ferramentas
-java_version: "17"
 maven_version: "3.9.11"
+java_version: "17"
 node_version: "24"
 kubectl_version: "1.32.0"
-kind_version: "0.23.0"
-openlens_version: "6.5.2-366"
-intellij_version: "2024.2.3"
+# ... outras versões
 ```
 
-### Configurações Específicas por Host
+### Ambiente Corporativo
 
-Crie arquivos em `host_vars/` para configurações específicas:
+Para ambientes corporativos com proxy ou URLs internas, configure o arquivo `.env`:
 
 ```bash
-# host_vars/localhost.yml
-java_version: "21"  # Sobrescreve a versão padrão
+# Configurações de proxy
+HTTP_PROXY=http://proxy.empresa.com:8080
+HTTPS_PROXY=https://proxy.empresa.com:8080
+NO_PROXY=localhost,127.0.0.1,.local
+
+# URLs personalizadas
+MAVEN_URL=https://nexus.empresa.com/maven
+AWS_CLI_URL=https://artifacts.empresa.com/awscli.zip
 ```
 
-### Configurações de Usuário
+## 📊 Após a Instalação
 
-O playbook detecta automaticamente o usuário atual e diretório home:
+### 1. Logout e Login
+**IMPORTANTE:** Faça logout e login para aplicar todas as configurações, especialmente:
+- Grupo docker para uso sem sudo
+- Shell padrão Zsh
+- Variáveis de ambiente
 
-```yaml
-current_user: "{{ lookup('env', 'USER') }}"
-user_home: "{{ lookup('env', 'HOME') }}"
-```
-
-## 🔧 Customização
-
-### Adicionando Nova Role
-
-1. Criar estrutura da role:
+### 2. Verificar Instalação
+Execute os comandos de teste:
 ```bash
-mkdir -p roles/nova-role/{tasks,handlers,vars,defaults,files,templates,meta}
-```
-
-2. Implementar `tasks/main.yml` com validações
-
-3. Adicionar dependências em `meta/main.yml`
-
-4. Incluir no playbook principal
-
-5. Adicionar tags apropriadas
-
-### Modificando Versões
-
-1. Editar `group_vars/all.yml`
-2. Testar em ambiente isolado
-3. Verificar validações nas roles afetadas
-
-## 📊 Monitoramento e Logs
-
-### Relatório de Instalação
-
-Após a execução, um relatório detalhado é gerado em:
-```
-/tmp/dev-setup-report.txt
-```
-
-### Modo Verbose
-
-```bash
-# Execução com logs detalhados
-ansible-playbook -vvv -i inventory/localhost.yml playbooks/dev-setup.yml
-
-# Logs apenas de tarefas específicas
-ansible-playbook -v -i inventory/localhost.yml playbooks/dev-setup.yml --tags "docker"
-```
-
-## 🧪 Testes e Validação
-
-### Validação Automática
-
-Cada role inclui validações automáticas que verificam:
-- Instalação bem-sucedida
-- Versões corretas
-- Configurações aplicadas
-- Funcionalidade básica
-
-### Testes Manuais
-
-```bash
-# Testar Docker sem sudo
-docker run hello-world
-
-# Verificar versões instaladas
 java -version
 mvn -version
 node --version
+docker run hello-world  # Deve funcionar sem sudo
+aws --version
 kubectl version --client
 kind version
-
-# Testar shell
+helm version
+code --version
 echo $SHELL  # Deve mostrar /usr/bin/zsh
 ```
 
-## 🔄 Manutenção
+### 3. Próximos Passos
+- **Configurar AWS:** `aws configure`
+- **Testar Kubernetes:** `kind create cluster --name dev`
+- **Ver relatório completo:** `cat /tmp/dev-environment-report.txt`
 
-### Atualizações
+## 🛡️ Características de Idempotência
+
+Este projeto segue os princípios de idempotência do Ansible:
+
+- ✅ **Verifica antes de instalar** - não reinstala se já estiver presente
+- ✅ **Usa `creates` e `stat`** - evita downloads/extrações desnecessárias
+- ✅ **Configurações condicionais** - só aplica se necessário
+- ✅ **Handlers inteligentes** - reinicia serviços apenas quando alterados
+
+Você pode executar o playbook múltiplas vezes com segurança.
+
+## 🔧 Aliases e Funções Disponíveis
+
+Após a instalação, os seguintes aliases estarão disponíveis no Zsh:
 
 ```bash
-# Atualizar apenas versões específicas
-ansible-playbook -i inventory/localhost.yml playbooks/dev-setup.yml --tags "java" -e "java_version=21"
+# Aliases básicos
+k='kubectl'
+d='docker'
+dc='docker-compose'
+dps='docker ps'
+dpsa='docker ps -a'
+di='docker images'
 
-# Reinstalar componente específico
-ansible-playbook -i inventory/localhost.yml playbooks/dev-setup.yml --tags "docker" --extra-vars "force_reinstall=true"
+# Funções Docker
+dsh <container>  # Abre shell no container
+dstop           # Para todos os containers
+drmv            # Remove todos os containers parados
 ```
 
-### Limpeza
+## 🐛 Solução de Problemas
 
+### Docker não funciona sem sudo
 ```bash
-# Remover arquivos temporários
-ansible-playbook -i inventory/localhost.yml playbooks/cleanup.yml
+# Verifique se está no grupo docker
+groups | grep docker
+
+# Se não estiver, execute:
+sudo usermod -aG docker $USER
+# Faça logout/login
 ```
 
-## 📚 Recursos Adicionais
+### Zsh não é o shell padrão
+```bash
+# Verificar shell atual
+echo $SHELL
 
-- **BEST_PRACTICES.md**: Diretrizes de desenvolvimento e boas práticas
-- **CLAUDE.md**: Documentação específica para Claude Code
-- **Logs de execução**: `/tmp/dev-setup-report.txt`
+# Se não for /usr/bin/zsh, execute:
+chsh -s /usr/bin/zsh
+# Faça logout/login
+```
+
+### Problemas de rede/proxy
+Configure o arquivo `.env` com suas configurações de proxy e URLs personalizadas.
+
+## 📝 Logs
+
+- **Log do Ansible:** `/tmp/ansible.log`
+- **Relatório de instalação:** `/tmp/dev-environment-report.txt`
 
 ## 🤝 Contribuição
 
-1. Siga as diretrizes em `BEST_PRACTICES.md`
-2. Teste em ambiente isolado
-3. Inclua validações apropriadas
-4. Documente mudanças no README
+Para adicionar novas ferramentas:
 
-## ⚠️ Importantes
+1. Crie um novo arquivo em `tasks/nova-ferramenta.yml`
+2. Adicione as variáveis necessárias em `vars/main.yml`
+3. Inclua a task no `site.yml`
+4. Teste a idempotência executando duas vezes
 
-- **Logout/Login**: Necessário após instalação para aplicar configurações de grupo
-- **Sudo**: O playbook requer privilégios de administrador
-- **Ubuntu**: Testado em Ubuntu 20.04+ (Focal, Jammy)
-- **Idempotência**: Seguro executar múltiplas vezes
+---
 
-## 🆘 Solução de Problemas
-
-### Problemas Comuns
-
-1. **Docker sem sudo não funciona**:
-   ```bash
-   # Fazer logout/login ou executar:
-   newgrp docker
-   ```
-
-2. **Zsh não é shell padrão**:
-   ```bash
-   chsh -s /usr/bin/zsh
-   ```
-
-3. **Variáveis de ambiente não carregadas**:
-   ```bash
-   source ~/.zshrc
-   # ou logout/login
-   ```
-
-### Debugging
-
-```bash
-# Executar com máximo de verbosidade
-ansible-playbook -vvvv -i inventory/localhost.yml playbooks/dev-setup.yml
-
-# Verificar configuração específica
-ansible-playbook -i inventory/localhost.yml playbooks/dev-setup.yml --tags "docker" --check
-```
+**Projeto criado para configurar rapidamente um ambiente de desenvolvimento completo e padronizado.**

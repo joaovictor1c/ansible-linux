@@ -1,0 +1,46 @@
+---
+- name: Verificar se IntelliJ está instalado
+  stat:
+    path: /opt/intellij/bin/idea.sh
+  register: intellij_exists
+
+- name: Baixar IntelliJ IDEA
+  get_url:
+    url: "{{ intellij_base_url }}/ideaIC-{{ intellij_version }}.tar.gz"
+    dest: /tmp/intellij.tar.gz
+  when: not intellij_exists.stat.exists
+
+- name: Criar diretório para IntelliJ
+  file:
+    path: /opt/intellij
+    state: directory
+    mode: '0755'
+
+- name: Extrair IntelliJ IDEA
+  unarchive:
+    src: /tmp/intellij.tar.gz
+    dest: /opt/intellij
+    remote_src: yes
+    extra_opts: [--strip-components=1]
+    creates: /opt/intellij/bin/idea.sh
+  when: not intellij_exists.stat.exists
+
+- name: Criar symlink para IntelliJ
+  file:
+    src: /opt/intellij/bin/idea.sh
+    dest: /usr/local/bin/idea
+    state: link
+
+- name: Criar desktop entry para IntelliJ
+  copy:
+    dest: /usr/share/applications/intellij-idea.desktop
+    content: |
+      [Desktop Entry]
+      Version=1.0
+      Type=Application
+      Name=IntelliJ IDEA Community
+      Icon=/opt/intellij/bin/idea.svg
+      Exec=/opt/intellij/bin/idea.sh %f
+      Comment=The Java IDE
+      Categories=Development;IDE;
+      Terminal=false
