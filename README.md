@@ -49,80 +49,69 @@ ansible/
 
 ## 🚀 Como Executar
 
-### Pré-requisitos
+### Método Simples (Recomendado) ⚡
 
-1. **Ansible instalado:**
-   ```bash
-   sudo apt update
-   sudo apt install ansible
-   ```
+**Execute tudo automaticamente:**
+```bash
+./run.sh --setup    # Primeira execução (configura Ansible)
+./run.sh            # Instala todo o ambiente
+```
 
-2. **Python 3 instalado** (geralmente já vem no sistema)
+### Opções do Script run.sh
 
-### Execução
+**Configuração inicial:**
+```bash
+./run.sh --setup              # Instala Ansible e configura ambiente
+./run.sh --help               # Mostra ajuda completa
+./run.sh --list-tags          # Lista todas as ferramentas disponíveis
+```
 
-1. **Clone ou baixe este projeto**
+**Instalação completa:**
+```bash
+./run.sh                      # Instala todas as ferramentas
+./run.sh --check              # Verifica o que seria instalado (dry-run)
+./run.sh --verbose            # Instalação com saída detalhada
+```
 
-2. **Copie e configure o arquivo de ambiente (opcional):**
-   ```bash
-   cp .env.example .env
-   # Edite .env se necessário (URLs customizadas, proxy, etc.)
-   ```
+**Instalação seletiva por ferramentas:**
+```bash
+./run.sh docker               # Instala apenas Docker
+./run.sh nodejs java          # Instala Node.js e Java
+./run.sh --check docker       # Verifica instalação do Docker
+```
 
-3. **Configure a senha do sudo (escolha uma opção):**
-   
-   **Opção A - Via variável de ambiente (.env):**
-   ```bash
-   cp .env.example .env
-   # Edite o .env e defina: ANSIBLE_BECOME_PASS=sua_senha
-   source .env  # ou reinicie o terminal
-   ```
-   
-   **Opção B - Via variável de ambiente direta:**
-   ```bash
-   export ANSIBLE_BECOME_PASS=sua_senha
-   ```
-   
-   **Opção C - Via parâmetro do comando:**
-   ```bash
-   ansible-playbook site.yml --ask-become-pass
-   ```
+**Tags/ferramentas disponíveis:**
+- `base-packages` - Pacotes base do sistema
+- `nodejs` - Node.js e npm
+- `java` - OpenJDK 17
+- `maven` - Apache Maven
+- `docker` - Docker e Docker Compose
+- `helm` - Helm (Kubernetes package manager)
+- `aws-cli` - AWS Command Line Interface
+- `kubectl` - Cliente Kubernetes
+- `kind` - Kubernetes in Docker
+- `openlens` - Interface gráfica para Kubernetes
+- `intellij` - IntelliJ IDEA Community
+- `postman` - Ferramenta de testes de API
+- `vscode` - Visual Studio Code
+- `zsh` - Zsh + Oh My Zsh com plugins
+- `cleanup` - Limpeza de arquivos temporários
+- `report` - Gerar relatório de instalação
 
-4. **Execute o playbook:**
-   
-   **Opção A - Usando o script helper (recomendado):**
-   ```bash
-   ./run.sh
-   ```
-   
-   **Opção B - Comando direto:**
-   ```bash
-   ansible-playbook site.yml
-   ```
+### Método Manual (Avançado)
 
-5. **Ou execute com verificação prévia:**
-   ```bash
-   ansible-playbook site.yml --check  # Dry-run
-   ansible-playbook site.yml          # Execução real
-   ```
+**Pré-requisitos:**
+```bash
+sudo apt update
+sudo apt install python3-pip ansible
+```
 
-### Opções de Execução
-
-- **Executar apenas tarefas específicas:**
-  ```bash
-  ansible-playbook site.yml --tags "java,maven"
-  ```
-
-- **Pular tarefas específicas:**
-  ```bash
-  ansible-playbook site.yml --skip-tags "docker,zsh"
-  ```
-
-- **Modo verboso:**
-  ```bash
-  ansible-playbook site.yml -v    # Verboso
-  ansible-playbook site.yml -vvv  # Muito verboso
-  ```
+**Execução direta:**
+```bash
+ansible-playbook -i inventory/hosts site.yml              # Tudo
+ansible-playbook -i inventory/hosts site.yml --tags docker # Apenas Docker
+ansible-playbook -i inventory/hosts site.yml --check      # Dry-run
+```
 
 ## ⚙️ Configuração
 
@@ -155,15 +144,19 @@ AWS_CLI_URL=https://artifacts.empresa.com/awscli.zip
 
 ## 📊 Após a Instalação
 
-### 1. Logout e Login
-**IMPORTANTE:** Faça logout e login para aplicar todas as configurações, especialmente:
-- Grupo docker para uso sem sudo
-- Shell padrão Zsh
-- Variáveis de ambiente
+O script `run.sh` cuida de tudo automaticamente, mas aqui estão os próximos passos:
 
-### 2. Verificar Instalação
-Execute os comandos de teste:
+### 1. Logout e Login 🔄
+**IMPORTANTE:** Faça logout e login para aplicar todas as configurações:
 ```bash
+# O script mostrará este aviso ao final
+logout  # ou Ctrl+D
+# Faça login novamente
+```
+
+### 2. Verificar Instalação ✅
+```bash
+# O script já gera um relatório, mas você pode testar:
 java -version
 mvn -version
 node --version
@@ -176,10 +169,25 @@ code --version
 echo $SHELL  # Deve mostrar /usr/bin/zsh
 ```
 
-### 3. Próximos Passos
-- **Configurar AWS:** `aws configure`
-- **Testar Kubernetes:** `kind create cluster --name dev`
-- **Ver relatório completo:** `cat /tmp/dev-environment-report.txt`
+### 3. Ver Relatório Completo 📋
+```bash
+cat /tmp/dev-environment-report.txt  # Relatório detalhado
+```
+
+### 4. Próximos Passos Sugeridos 🚀
+```bash
+# Configurar AWS (se necessário)
+aws configure
+
+# Criar cluster Kubernetes local
+kind create cluster --name dev
+
+# Testar Docker
+docker run hello-world
+
+# Verificar configurações Zsh
+echo $SHELL && which zsh
+```
 
 ## 🛡️ Características de Idempotência
 
@@ -213,28 +221,51 @@ drmv            # Remove todos os containers parados
 
 ## 🐛 Solução de Problemas
 
-### Docker não funciona sem sudo
+### Problemas com o Script run.sh
+
+**Erro: "Ansible não encontrado"**
 ```bash
-# Verifique se está no grupo docker
+./run.sh --setup    # Instala automaticamente
+```
+
+**Erro de permissão sudo**
+```bash
+# O script configura automaticamente, mas se necessário:
+sudo visudo  # Adicionar: usuario ALL=(ALL) NOPASSWD: ALL
+```
+
+**Script não executável**
+```bash
+chmod +x run.sh
+```
+
+### Problemas após Instalação
+
+**Docker não funciona sem sudo**
+```bash
+# O script já configura, mas verifique:
 groups | grep docker
-
-# Se não estiver, execute:
-sudo usermod -aG docker $USER
-# Faça logout/login
+# Se não estiver no grupo: logout/login
 ```
 
-### Zsh não é o shell padrão
+**Zsh não é o shell padrão**
 ```bash
-# Verificar shell atual
 echo $SHELL
-
-# Se não for /usr/bin/zsh, execute:
-chsh -s /usr/bin/zsh
-# Faça logout/login
+# Se não for /usr/bin/zsh: logout/login
 ```
 
-### Problemas de rede/proxy
-Configure o arquivo `.env` com suas configurações de proxy e URLs personalizadas.
+**Ferramentas não encontradas no PATH**
+```bash
+# Logout/login para aplicar variáveis de ambiente
+# Ou execute: source ~/.zshrc
+```
+
+### Problemas de Rede/Proxy
+Configure o arquivo `.env` com suas configurações de proxy:
+```bash
+cp .env.example .env
+# Edite .env com suas configurações
+```
 
 ## 📝 Logs
 
